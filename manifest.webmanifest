@@ -1,0 +1,36 @@
+{
+  "name": "জাতীয় নার্সারি নির্দেশিকা ২০০৮",
+  "short_name": "নার্সারি নির্দেশিকা",
+  "description": "নার্সারী গাইডলাইনস, ২০০৮ — সম্পূর্ণ গেজেট নথি, পরিদর্শন গাইড ও সারসংক্ষেপ। বাংলা ই-বুক।",
+  "start_url": "/nursery-guidelines-2008/",
+  "scope": "/nursery-guidelines-2008/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBFAF6",
+  "theme_color": "#1a3c2a",
+  "lang": "bn-BD",
+  "dir": "ltr",
+  "categories": [
+    "education",
+    "books",
+    "government"
+  ],
+  "icons": [
+    {
+      "src": "favicon.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "og-image.jpg",
+      "sizes": "1200x630",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
