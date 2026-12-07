@@ -9,7 +9,9 @@
            share_click, share_complete,
            quiz_attempt, action_plan_check,
            theme_change, font_change, settings_change,
-           toc_open, external_link
+           toc_open, external_link,
+           search_open, search, resume_reading,
+           chapter_nav, print_request
    ============================================================ */
 
 (function () {
@@ -200,6 +202,34 @@
             this.event('external_link', {
                 link_url: url
             });
+        },
+
+        searchOpen() {
+            this.event('search_open', {});
+        },
+
+        searchPerformed(query, resultCount) {
+            this.event('search', {
+                search_term: String(query || '').slice(0, 60),
+                result_count: resultCount
+            });
+        },
+
+        resumeReading(chapterId) {
+            this.event('resume_reading', {
+                chapter_id: chapterId || 'none'
+            });
+        },
+
+        chapterNav(direction, fromChapterId) {
+            this.event('chapter_nav', {
+                direction: direction,
+                from_chapter: fromChapterId || 'none'
+            });
+        },
+
+        printRequested() {
+            this.event('print_request', {});
         },
 
         searchEngine() {

@@ -7,9 +7,9 @@
 (function () {
     const SHARE = {
         url:   'https://moniruzjaman.github.io/nursery-guidelines-2008/',
-        title: 'স্বশিক্ষা ও স্বনির্ভরতার কৃষি — বাংলা ই-বুক',
-        text:  'একজন কৃষকের জ্ঞান-যাত্রার গল্প। পড়ুন, শুনুন, শেয়ার করুন।',
-        hashtags: ['কৃষি', 'স্বশিক্ষা', 'স্বনির্ভরতা', 'বাংলা', 'agriculture', 'selflearning'],
+        title: 'নার্সারি আইন, ২০০৮ — বাংলা ই-বুক',
+        text:  'নার্সারী গাইডলাইনস, ২০০৮-এর প্রামাণ্য ই-বুক — সম্পূর্ণ গেজেট পাঠ, নিবন্ধন ফরম ও পরিদর্শন গাইড। পড়ুন, শুনুন, শেয়ার করুন।',
+        hashtags: ['নার্সারি', 'কৃষি', 'বাংলাদেশ', 'nursery', 'agriculture', 'bangladesh'],
 
         buildUrl(platform) {
             const u = encodeURIComponent(this.url);

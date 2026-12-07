@@ -5,12 +5,12 @@
 <style>
 @font-face {
     font-family: 'NotoSansBengali';
-    src: url('assets/NotoSansBengali-Regular.ttf') format('truetype');
+    src: url('assets/NotoSansBengali.ttf') format('truetype');
     font-weight: 100 900;
 }
 @font-face {
     font-family: 'NotoSerifBengali';
-    src: url('assets/NotoSerifBengali-Regular.ttf') format('truetype');
+    src: url('assets/NotoSerifBengali.ttf') format('truetype');
     font-weight: 100 900;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -25,7 +25,7 @@ html, body {
     background: linear-gradient(135deg, #0E3D22 0%, #145A32 50%, #1E8449 100%);
     color: #FFFFFF;
     position: relative;
-    padding: 60px 70px;
+    padding: 0;
     display: flex;
     flex-direction: row;
     align-items: stretch;
@@ -49,66 +49,82 @@ html, body {
     background: radial-gradient(circle at 70% 70%, rgba(174, 214, 142, 0.15), transparent 65%);
     pointer-events: none;
 }
+/* gold double frame — like an official book cover */
+.og-frame {
+    position: absolute;
+    inset: 18px;
+    border: 2.5px solid rgba(227, 195, 107, 0.75);
+    outline: 1px solid rgba(227, 195, 107, 0.35);
+    outline-offset: 5px;
+    border-radius: 6px;
+    pointer-events: none;
+    z-index: 3;
+}
 .og-left {
-    flex: 1.4;
+    flex: 1.32;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     z-index: 2;
-    padding-right: 40px;
+    padding: 58px 30px 48px 64px;
 }
 .og-right {
-    flex: 1.05;
+    flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: stretch;
+    align-items: center;
     z-index: 2;
-    border-left: 1px solid rgba(169, 223, 191, 0.3);
-    padding-left: 40px;
+    border-left: 1px solid rgba(227, 195, 107, 0.35);
+    padding: 40px 44px;
+    position: relative;
 }
 .og-tag {
     display: inline-block;
     font-size: 14px;
     font-weight: 600;
-    letter-spacing: 4px;
-    color: #A9DFBF;
-    border: 1px solid rgba(169, 223, 191, 0.5);
-    padding: 8px 18px;
+    letter-spacing: 3px;
+    color: #E3C36B;
+    border: 1px solid rgba(227, 195, 107, 0.55);
+    padding: 7px 18px;
     border-radius: 999px;
-    text-transform: uppercase;
     width: fit-content;
 }
-.og-eyebrow {
-    font-size: 16px;
+.og-gov {
+    font-size: 15px;
     font-weight: 600;
     color: #A9DFBF;
-    letter-spacing: 6px;
-    text-transform: uppercase;
-    margin-top: 28px;
+    letter-spacing: 4px;
+    margin-top: 22px;
 }
 .og-title {
-    font-family: 'NotoSansBengali', sans-serif;
-    font-size: 68px;
+    font-size: 88px;
     font-weight: 900;
-    line-height: 1.05;
+    line-height: 1.04;
     color: #FFFFFF;
-    margin: 18px 0 22px 0;
-    letter-spacing: -1px;
+    margin: 10px 0 4px 0;
+    text-shadow: 0 3px 16px rgba(0,0,0,.35);
+}
+.og-year {
+    font-size: 46px;
+    font-weight: 800;
+    color: #E3C36B;
+    letter-spacing: 16px;
+    line-height: 1.1;
 }
 .og-rule {
-    width: 100px; height: 5px;
-    background: #A9DFBF;
-    margin: 0 0 22px 0;
+    width: 110px; height: 5px;
+    background: #E3C36B;
+    margin: 18px 0 18px 0;
     border-radius: 3px;
 }
 .og-subtitle {
     font-family: 'NotoSerifBengali', serif;
-    font-size: 22px;
+    font-size: 21px;
     font-style: italic;
     color: #D5F5E3;
-    line-height: 1.4;
-    margin-bottom: 28px;
+    line-height: 1.45;
+    margin-bottom: 20px;
 }
 .og-features {
     display: flex;
@@ -116,120 +132,112 @@ html, body {
     flex-wrap: wrap;
 }
 .og-feature {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     color: #FFFFFF;
     background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(169, 223, 191, 0.4);
-    padding: 8px 14px;
-    border-radius: 6px;
-    backdrop-filter: blur(4px);
+    border: 1px solid rgba(227, 195, 107, 0.4);
+    padding: 8px 16px;
+    border-radius: 8px;
 }
 .og-foot {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 28px;
-    padding-top: 22px;
-    border-top: 1px solid rgba(169, 223, 191, 0.3);
+    padding-top: 20px;
+    border-top: 1px solid rgba(227, 195, 107, 0.35);
 }
 .og-author {
     font-size: 13px;
     color: #A9DFBF;
-    letter-spacing: 2px;
+    letter-spacing: 1px;
+    line-height: 1.5;
 }
 .og-author strong { color: #FFFFFF; font-weight: 700; }
 .og-pub {
     font-size: 11px;
     color: #A9DFBF;
-    letter-spacing: 3px;
+    letter-spacing: 2px;
     text-align: right;
     line-height: 1.5;
 }
-
-.og-right-eyebrow {
-    font-size: 11px;
-    color: #A9DFBF;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-    margin-bottom: 16px;
-    text-align: center;
-}
-.og-right-title {
-    font-family: 'NotoSansBengali', sans-serif;
-    font-size: 22px;
-    font-weight: 700;
-    color: #FFFFFF;
-    text-align: center;
-    line-height: 1.4;
-    margin-bottom: 18px;
-}
-.og-quote {
-    font-family: 'NotoSerifBengali', serif;
-    font-size: 16px;
-    font-style: italic;
-    color: #D5F5E3;
-    line-height: 1.6;
-    text-align: center;
-    padding: 18px 16px;
-    border-top: 1px solid rgba(169, 223, 191, 0.4);
-    border-bottom: 1px solid rgba(169, 223, 191, 0.4);
-    margin: 8px 0 18px 0;
-}
+/* right column: emblem + stats */
+.og-emblem { width: 420px; height: auto; }
 .og-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-    margin-top: 8px;
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
 }
 .og-stat {
     text-align: center;
-    padding: 10px 4px;
+    padding: 12px 22px;
     background: rgba(255,255,255,0.08);
-    border-radius: 8px;
+    border: 1px solid rgba(227, 195, 107, 0.3);
+    border-radius: 10px;
 }
 .og-stat-num {
-    font-family: 'NotoSansBengali', sans-serif;
-    font-size: 28px;
+    font-size: 30px;
     font-weight: 900;
-    color: #A9DFBF;
+    color: #E3C36B;
     line-height: 1;
 }
 .og-stat-label {
-    font-size: 10px;
+    font-size: 11px;
     color: #D5F5E3;
     letter-spacing: 1px;
-    margin-top: 4px;
-    text-transform: uppercase;
+    margin-top: 5px;
 }
 .og-cta {
-    margin-top: 22px;
-    padding: 14px 18px;
-    background: #A9DFBF;
-    color: #0E3D22;
+    margin-top: 20px;
+    padding: 14px 30px;
+    background: #E3C36B;
+    color: #14351F;
     border-radius: 8px;
     text-align: center;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     letter-spacing: 1px;
+}
+/* gazette proof thumbnail */
+.og-gazette {
+    position: absolute;
+    bottom: 20px;
+    right: 18px;
+    width: 118px;
+    background: #fff;
+    padding: 5px;
+    border-radius: 4px;
+    box-shadow: 0 10px 26px rgba(0,0,0,.45);
+    transform: rotate(3deg);
+}
+.og-gazette img { display: block; width: 100%; height: auto; }
+.og-gazette-label {
+    font-size: 9px;
+    color: #145A32;
+    text-align: center;
+    padding-top: 3px;
+    letter-spacing: 1px;
+    font-weight: 700;
 }
 </style>
 </head>
 <body>
 
 <div class="og-card">
+    <div class="og-frame"></div>
     <div class="og-left">
         <div>
-            <div class="og-tag">প্রামাণ্য সংস্করণ · ২০২৬</div>
-            <div class="og-eyebrow">বাংলাদেশ গেজেটভিত্তিক ই-বুক</div>
-            <h1 class="og-title">জাতীয় নার্সারি<br/>নির্দেশিকা ২০০৮</h1>
+            <div class="og-tag">প্রামাণ্য সংস্করণ · বাংলাদেশ গেজেটভিত্তিক</div>
+            <div class="og-gov">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার · কৃষি মন্ত্রণালয়</div>
+            <h1 class="og-title">নার্সারি আইন</h1>
+            <div class="og-year">২০০৮</div>
             <div class="og-rule"></div>
-            <p class="og-subtitle">নার্সারী গাইডলাইনস, ২০০৮ — সম্পূর্ণ গেজেট নথি, পরিদর্শন গাইড ও সারসংক্ষেপ</p>
+            <p class="og-subtitle">নার্সারী গাইডলাইনস, ২০০৮ — সম্পূর্ণ গেজেট নথি, নিবন্ধন ফরম ও পরিদর্শন গাইড</p>
             <div class="og-features">
-                <span class="og-feature">📖 পড়ুন</span>
-                <span class="og-feature">🎧 শুনুন</span>
-                <span class="og-feature">🔗 শেয়ার করুন</span>
-                <span class="og-feature">📥 পিডিএফ</span>
+                <span class="og-feature">পড়ুন</span>
+                <span class="og-feature">শুনুন</span>
+                <span class="og-feature">খুঁজুন</span>
+                <span class="og-feature">শেয়ার করুন</span>
             </div>
         </div>
         <div class="og-foot">
@@ -244,10 +252,51 @@ html, body {
         </div>
     </div>
     <div class="og-right">
-        <div class="og-right-eyebrow">মূল গেজেট প্রতিলিপি</div>
-        <div style="background:#fff; padding:10px; border-radius:6px; box-shadow:0 12px 30px rgba(0,0,0,.4); margin-bottom:16px;">
-            <img src="assets/cover_gazette.jpg" alt="গেজেট প্রথম পৃষ্ঠা" style="display:block; width:100%; height:auto;"/>
-        </div>
+        <svg class="og-emblem" viewBox="0 0 340 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#F2D98A" stop-opacity="0.18"/>
+                    <stop offset="100%" stop-color="#F2D98A" stop-opacity="0"/>
+                </radialGradient>
+            </defs>
+            <circle cx="170" cy="138" r="132" fill="url(#glow)"/>
+            <g stroke="#E8C766" stroke-opacity="0.25" stroke-width="2" stroke-linecap="round">
+                <line x1="170" y1="12" x2="170" y2="32"/>
+                <line x1="100" y1="40" x2="112" y2="56"/>
+                <line x1="240" y1="40" x2="228" y2="56"/>
+                <line x1="58" y1="110" x2="78" y2="116"/>
+                <line x1="282" y1="110" x2="262" y2="116"/>
+                <line x1="44" y1="168" x2="64" y2="166"/>
+                <line x1="296" y1="168" x2="276" y2="166"/>
+            </g>
+            <circle cx="170" cy="140" r="106" stroke="#E3C36B" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="3 7"/>
+            <circle cx="170" cy="140" r="96" stroke="#E3C36B" stroke-opacity="0.3" stroke-width="1.5"/>
+            <g>
+                <path d="M64 200 Q170 226 276 200 L276 212 Q170 240 64 212 Z" fill="#4F3115"/>
+                <path d="M64 200 Q170 226 276 200" stroke="#E3C36B" stroke-opacity="0.5" stroke-width="1.5"/>
+                <path d="M72 192 Q125 172 167 189 L167 210 Q125 194 72 212 Z" fill="#F7F2E4"/>
+                <path d="M268 192 Q215 172 173 189 L173 210 Q215 194 268 212 Z" fill="#EFE7D2"/>
+                <g stroke="#B9AE8F" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.9">
+                    <line x1="86" y1="196" x2="118" y2="191"/>
+                    <line x1="86" y1="202" x2="122" y2="197"/>
+                    <line x1="88" y1="207" x2="112" y2="203"/>
+                    <line x1="254" y1="196" x2="222" y2="191"/>
+                    <line x1="254" y1="202" x2="218" y2="197"/>
+                    <line x1="252" y1="207" x2="228" y2="203"/>
+                </g>
+                <path d="M167 210 L167 244 L171 238 L175 244 L175 210 Z" fill="#C74A3C"/>
+            </g>
+            <g>
+                <path d="M170 190 C167 168 164 148 170 120" stroke="#2E8B4F" stroke-width="5" stroke-linecap="round"/>
+                <path d="M170 190 C167 168 164 148 170 120" stroke="#6FCF97" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6"/>
+                <path d="M168 150 C190 146 212 128 220 104 C197 102 177 114 169 136 Z" fill="#3FB56B"/>
+                <path d="M168 150 C190 146 212 128 220 104" stroke="#1E6B3C" stroke-width="1.5" stroke-opacity="0.6"/>
+                <path d="M168 166 C146 162 128 148 122 128 C142 124 160 134 168 152 Z" fill="#6FCF97"/>
+                <path d="M168 166 C146 162 128 148 122 128" stroke="#2E8B4F" stroke-width="1.5" stroke-opacity="0.6"/>
+                <path d="M170 122 C160 112 160 100 170 92 C178 100 178 112 170 122 Z" fill="#8FDFAC"/>
+                <path d="M170 122 C182 116 190 106 190 94 C178 96 170 106 170 122 Z" fill="#5BC487"/>
+            </g>
+        </svg>
         <div class="og-stats">
             <div class="og-stat">
                 <div class="og-stat-num">১১</div>
@@ -263,6 +312,10 @@ html, body {
             </div>
         </div>
         <div class="og-cta">এখনই পড়া শুরু করুন →</div>
+        <div class="og-gazette">
+            <img src="assets/cover_gazette.jpg" alt="গেজেট প্রথম পৃষ্ঠা"/>
+            <div class="og-gazette-label">মূল গেজেট</div>
+        </div>
     </div>
 </div>
 </body>

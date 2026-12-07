@@ -10,6 +10,20 @@
     const $ = (sel, ctx = document) => ctx.querySelector(sel);
     const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
+    // ── Bengali helpers ────────────────────────────────────────
+    const BN_DIGITS = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' };
+    const toBn = (n) => String(n).replace(/[0-9]/g, d => BN_DIGITS[d]);
+    const normalizeBn = (s) => (s || '').replace(/[\u200B-\u200D\uFEFF]/g, '');
+    const stripTags = (html) => { const d = document.createElement('div'); d.innerHTML = html || ''; return d.textContent || ''; };
+    const bnReadingMinutes = (text) => Math.max(1, Math.round(normalizeBn(text).length / 190));
+    const allChapterData = () => [
+        ...EBOOK_CONTENT.chapters,
+        EBOOK_CONTENT.interactive,
+        EBOOK_CONTENT.glossary,
+        EBOOK_CONTENT.resources,
+        EBOOK_CONTENT.about,
+    ].filter(Boolean);
+
     // ── State ──────────────────────────────────────────────────
     const state = {
         currentChapter: null,
@@ -24,6 +38,11 @@
             isPlaying: false,
             speed: 1.0,
         },
+        read: new Set(JSON.parse(localStorage.getItem('ebook-read') || '[]')),
+        lastPosition: null,
+        searchResults: [],
+        searchSelected: 0,
+        searchQuery: '',
     };
 
     // ── Render book content ────────────────────────────────────
@@ -31,31 +50,38 @@
         const root = $('#bookContent');
         const html = [];
 
-        const renderChapter = (ch) => {
+        const renderChapter = (ch, prev, next) => {
             const epigraph = ch.epigraph
                 ? `<div class="epigraph">${ch.epigraph}</div>`
                 : '';
+            const mins = bnReadingMinutes(ch.ttsText || '');
+            const readtime = ch.ttsText
+                ? `<span class="chapter-readtime"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> পড়তে ≈ ${toBn(mins)} মিনিট</span>`
+                : '';
+            const pager = `
+<nav class="chapter-pager" aria-label="অধ্যায় নেভিগেশন">
+  ${prev ? `<a href="#${prev.id}" class="pager-link pager-prev" data-target="${prev.id}"><span class="pager-dir">← পূর্ববর্তী</span><span class="pager-title">${prev.title}</span></a>` : '<span class="pager-spacer"></span>'}
+  ${next ? `<a href="#${next.id}" class="pager-link pager-next" data-target="${next.id}"><span class="pager-dir">পরবর্তী →</span><span class="pager-title">${next.title}</span></a>` : '<span class="pager-spacer pager-right"></span>'}
+</nav>`;
             return `
 <section class="chapter" id="${ch.id}" data-chapter="${ch.id}" data-num="${ch.numLabel}">
   <div class="chapter-header">
     <span class="chapter-num">${ch.numLabel}</span>
     <h2 class="chapter-title">${ch.title}</h2>
     <p class="chapter-subtitle">${ch.subtitle}</p>
+    ${readtime}
   </div>
   ${epigraph}
   <div class="chapter-body">${ch.html}</div>
+  ${pager}
 </section>`;
         };
 
-        // Chapters
-        for (const ch of EBOOK_CONTENT.chapters) {
-            html.push(renderChapter(ch));
-        }
-        // Interactive, glossary, resources, about
-        html.push(renderChapter(EBOOK_CONTENT.interactive));
-        html.push(renderChapter(EBOOK_CONTENT.glossary));
-        html.push(renderChapter(EBOOK_CONTENT.resources));
-        html.push(renderChapter(EBOOK_CONTENT.about));
+        // Chapters with prev/next navigation
+        const list = allChapterData();
+        list.forEach((ch, i) => {
+            html.push(renderChapter(ch, list[i - 1], list[i + 1]));
+        });
 
         root.innerHTML = html.join('\n');
     }
@@ -75,10 +101,33 @@
     <span class="toc-item-title">${item.title}</span>
     <span class="toc-item-sub">${item.sub}</span>
   </span>
+  <span class="toc-check" data-check="${item.id}" title="পঠিত">✓</span>
 </a>`);
             }
         }
         nav.innerHTML = html.join('');
+        updateTocProgress();
+    }
+
+    // ── TOC read-progress ─────────────────────────────────────
+    function updateTocProgress() {
+        const list = allChapterData();
+        const total = list.length;
+        const readCount = list.filter(ch => state.read.has(ch.id)).length;
+        const elCount = $('#tocReadCount');
+        const elTotal = $('#tocReadTotal');
+        const elFill = $('#tocProgressFill');
+        if (elCount) elCount.textContent = toBn(readCount);
+        if (elTotal) elTotal.textContent = toBn(total);
+        if (elFill) elFill.style.width = total ? Math.round((readCount / total) * 100) + '%' : '0%';
+        $$('.toc-check').forEach(el => el.classList.toggle('done', state.read.has(el.dataset.check)));
+    }
+
+    function markRead(chapterId) {
+        if (!chapterId || state.read.has(chapterId)) return;
+        state.read.add(chapterId);
+        try { localStorage.setItem('ebook-read', JSON.stringify([...state.read])); } catch (e) {}
+        updateTocProgress();
     }
 
     // ── Apply settings ─────────────────────────────────────────
@@ -135,6 +184,177 @@
     }
     function closeShare() {
         $('#shareModal').classList.remove('visible');
+    }
+
+    // ── Full-text search ──────────────────────────────────────
+    let searchIndex = null;
+    function getSearchIndex() {
+        if (searchIndex) return searchIndex;
+        searchIndex = allChapterData().map(ch => ({
+            id: ch.id,
+            num: ch.numLabel,
+            title: ch.title,
+            text: normalizeBn(ch.ttsText || stripTags(ch.html)),
+        }));
+        return searchIndex;
+    }
+
+    function openSearch() {
+        $('#searchModal').classList.add('visible');
+        setTimeout(() => $('#searchInput').focus(), 50);
+        if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.searchOpen();
+    }
+    function closeSearch() {
+        $('#searchModal').classList.remove('visible');
+    }
+
+    function doSearch(query) {
+        const q = normalizeBn(query).trim();
+        if (q.length < 2) return [];
+        const results = [];
+        for (const item of getSearchIndex()) {
+            const inTitle = normalizeBn(item.title).indexOf(q) !== -1;
+            const hay = item.text;
+            const matches = [];
+            let idx = 0;
+            while (matches.length < 4) {
+                const found = hay.indexOf(q, idx);
+                if (found === -1) break;
+                matches.push(found);
+                idx = found + q.length;
+            }
+            if (!inTitle && matches.length === 0) continue;
+            const first = matches.length ? matches[0] : 0;
+            const start = Math.max(0, first - 55);
+            const end = Math.min(hay.length, first + q.length + 75);
+            const snippet = (start > 0 ? '…' : '') + hay.slice(start, end) + (end < hay.length ? '…' : '');
+            results.push({
+                id: item.id,
+                num: item.num,
+                title: item.title,
+                snippet,
+                hits: matches.length + (inTitle ? 1 : 0),
+                inTitle,
+            });
+        }
+        results.sort((a, b) => (b.inTitle - a.inTitle) || (b.hits - a.hits));
+        return results.slice(0, 30);
+    }
+
+    function renderSearchResults(query) {
+        const box = $('#searchResults');
+        const q = normalizeBn(query).trim();
+        state.searchQuery = q;
+        if (q.length < 2) {
+            state.searchResults = [];
+            box.innerHTML = '<div class="search-empty">কমপক্ষে ২ অক্ষর লিখুন — সম্পূর্ণ বইয়ের পাঠ্যে মিল খোঁজা হবে।</div>';
+            return;
+        }
+        state.searchResults = doSearch(query);
+        state.searchSelected = 0;
+        if (!state.searchResults.length) {
+            box.innerHTML = `<div class="search-empty">"${q.replace(/</g, '&lt;')}" — কোনো মিল পাওয়া যায়নি। অন্য শব্দ দিয়ে চেষ্টা করুন।</div>`;
+            return;
+        }
+        box.innerHTML = state.searchResults.map((r, i) => `
+<button class="search-result${i === 0 ? ' selected' : ''}" data-index="${i}">
+  <span class="search-result-loc">${r.num} · ${r.title}</span>
+  <span class="search-result-snippet">${r.snippet.replace(/</g, '&lt;')}</span>
+</button>`).join('');
+        if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.searchPerformed(q, state.searchResults.length);
+    }
+
+    function clearSearchMarks() {
+        $$('mark.search-hit').forEach(m => {
+            const parent = m.parentNode;
+            if (!parent) return;
+            parent.replaceChild(document.createTextNode(m.textContent), m);
+            parent.normalize();
+        });
+    }
+
+    function jumpToResult(index) {
+        const r = state.searchResults[index];
+        if (!r) return;
+        const sec = document.getElementById(r.id);
+        if (!sec) return;
+        closeSearch();
+        clearSearchMarks();
+        sec.scrollIntoView({ behavior: 'smooth' });
+        history.replaceState(null, '', '#' + r.id);
+        // Best-effort: wrap the first textual matches inside the chapter
+        const q = state.searchQuery;
+        if (!q) return;
+        try {
+            const walker = document.createTreeWalker(sec, NodeFilter.SHOW_TEXT, null);
+            let node, wrapped = 0;
+            while ((node = walker.nextNode()) && wrapped < 2) {
+                const raw = node.nodeValue;
+                const pos = raw.indexOf(q);
+                if (pos === -1) continue;
+                const range = document.createRange();
+                range.setStart(node, pos);
+                range.setEnd(node, pos + q.length);
+                const mark = document.createElement('mark');
+                mark.className = 'search-hit';
+                try { range.surroundContents(mark); wrapped++; } catch (e) { break; }
+            }
+            if (wrapped) {
+                const first = $('mark.search-hit');
+                if (first) setTimeout(() => first.scrollIntoView({ block: 'center', behavior: 'smooth' }), 400);
+            }
+        } catch (e) { /* highlighting is best-effort */ }
+    }
+
+    // ── Resume reading ────────────────────────────────────────
+    let posDebounce;
+    function savePositionDebounced() {
+        clearTimeout(posDebounce);
+        posDebounce = setTimeout(() => {
+            if (state.currentChapter && state.currentChapter !== 'hero') {
+                try {
+                    localStorage.setItem('ebook-position', JSON.stringify({
+                        id: state.currentChapter,
+                        y: Math.round(window.scrollY),
+                    }));
+                } catch (e) {}
+            }
+        }, 1500);
+    }
+
+    function restorePosition() {
+        let pos = null;
+        try { pos = JSON.parse(localStorage.getItem('ebook-position') || 'null'); } catch (e) {}
+        if (!pos || !pos.id || (pos.y || 0) < 500) return;
+        if (!document.getElementById(pos.id)) return;
+        const ch = allChapterData().find(c => c.id === pos.id);
+        if (!ch) return;
+        state.lastPosition = pos;
+        const btn = $('#btnHeroResume');
+        if (!btn) return;
+        btn.hidden = false;
+        btn.dataset.target = pos.id;
+        btn.dataset.y = pos.y;
+        $('#btnHeroResumeLabel').textContent = `পড়া চালিয়ে যান — ${ch.numLabel ? ch.numLabel + ' · ' : ''}${ch.title}`;
+    }
+
+    function navigateChapter(dir) {
+        const list = allChapterData();
+        let fromId = state.currentChapter || 'hero';
+        if (!state.currentChapter || state.currentChapter === 'hero') {
+            const target = dir > 0 ? list[0] : null;
+            if (target) {
+                document.getElementById(target.id)?.scrollIntoView({ behavior: 'smooth' });
+                if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.chapterNav(dir > 0 ? 'next' : 'prev', 'hero');
+            }
+            return;
+        }
+        const i = list.findIndex(c => c.id === state.currentChapter);
+        const target = list[i + dir];
+        if (target) {
+            document.getElementById(target.id)?.scrollIntoView({ behavior: 'smooth' });
+            if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.chapterNav(dir > 0 ? 'next' : 'prev', fromId);
+        }
     }
 
     // ── Audio (TTS) UI ─────────────────────────────────────────
@@ -240,6 +460,10 @@
         const pct = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
         $('#progressBar').style.width = Math.min(100, pct) + '%';
 
+        // Back-to-top visibility
+        const fabTop = $('#fabTop');
+        if (fabTop) fabTop.classList.toggle('visible', scrollTop > 900);
+
         // Scroll spy — find current chapter
         const chapters = $$('section.chapter, section.hero');
         let current = null;
@@ -281,8 +505,13 @@
                     const progress = Math.min(100, Math.max(0, (scrolledInCh / (chHeight + window.innerHeight * 0.5)) * 100));
                     if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.readingProgress(state.currentChapter, progress);
                 }
+                // Mark chapter as read once fully scrolled past
+                if (cur.getBoundingClientRect().bottom < window.innerHeight * 0.9) {
+                    markRead(state.currentChapter);
+                }
             }
         }
+        savePositionDebounced();
     }
 
     function updateActiveToc(chapterId) {
@@ -318,6 +547,43 @@
         $('#shareModal').addEventListener('click', (e) => {
             if (e.target.id === 'shareModal') closeShare();
         });
+
+        // Search modal
+        $('#btnSearch').addEventListener('click', openSearch);
+        $('#btnCloseSearch').addEventListener('click', closeSearch);
+        $('#searchInput').addEventListener('input', (e) => renderSearchResults(e.target.value));
+        $('#searchInput').addEventListener('keydown', (e) => {
+            const items = $$('.search-result');
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (!items.length) return;
+                state.searchSelected = e.key === 'ArrowDown'
+                    ? Math.min(items.length - 1, state.searchSelected + 1)
+                    : Math.max(0, state.searchSelected - 1);
+                items.forEach(el => el.classList.toggle('selected', +el.dataset.index === state.searchSelected));
+                items[state.searchSelected]?.scrollIntoView({ block: 'nearest' });
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (items.length) jumpToResult(state.searchSelected);
+            }
+        });
+        $('#searchModal').addEventListener('click', (e) => {
+            if (e.target.id === 'searchModal') { closeSearch(); return; }
+            const res = e.target.closest('.search-result');
+            if (res) jumpToResult(+res.dataset.index);
+        });
+
+        // Resume reading / print / back-to-top
+        $('#btnHeroResume').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.resumeReading(btn.dataset.target);
+            window.scrollTo({ top: parseInt(btn.dataset.y || '0', 10), behavior: 'smooth' });
+        });
+        $('#btnPrint').addEventListener('click', () => {
+            if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.printRequested();
+            window.print();
+        });
+        $('#fabTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
         $('#btnAudio').addEventListener('click', () => {
             if (state.currentChapter && state.currentChapter !== 'hero') {
@@ -462,6 +728,20 @@
             }, 800);
         });
 
+        // Chapter pager clicks
+        document.addEventListener('click', (e) => {
+            const pager = e.target.closest('.pager-link');
+            if (pager) {
+                e.preventDefault();
+                const target = pager.dataset.target;
+                if (window.EBOOK_ANALYTICS) EBOOK_ANALYTICS.chapterNav(pager.classList.contains('pager-next') ? 'next' : 'prev', state.currentChapter);
+                setTimeout(() => {
+                    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+                    history.replaceState(null, '', '#' + target);
+                }, 150);
+            }
+        });
+
         // TOC item clicks (smooth scroll + close sidebar)
         document.addEventListener('click', (e) => {
             const tocItem = e.target.closest('.toc-item');
@@ -512,14 +792,29 @@
 
         // Keyboard shortcuts
         document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd+K — search (works even while focus is in an input)
+            if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+                e.preventDefault();
+                if ($('#searchModal').classList.contains('visible')) closeSearch();
+                else openSearch();
+                return;
+            }
+            // Escape — close whichever overlay is open, even inside inputs
+            if (e.key === 'Escape') {
+                if ($('#searchModal').classList.contains('visible')) { closeSearch(); return; }
+                if ($('#shareModal').classList.contains('visible')) { closeShare(); return; }
+                if ($('#tocSidebar').classList.contains('open')) { closeToc(); return; }
+                if ($('#settingsPanel').classList.contains('open')) { closeSettings(); return; }
+            }
             // Ignore when typing in inputs
             if (e.target.matches('input, textarea, select')) return;
+            // '/' — quick open search
+            if (e.key === '/' && !$('#searchModal').classList.contains('visible')) {
+                e.preventDefault();
+                openSearch();
+                return;
+            }
             switch (e.key) {
-                case 'Escape':
-                    if ($('#shareModal').classList.contains('visible')) closeShare();
-                    else if ($('#tocSidebar').classList.contains('open')) closeToc();
-                    else if ($('#settingsPanel').classList.contains('open')) closeSettings();
-                    break;
                 case 'm':
                 case 'M':
                     if (!$('#tocSidebar').classList.contains('open')) openToc();
@@ -536,6 +831,12 @@
                         startChapterAudio(state.currentChapter);
                     }
                     break;
+                case 'ArrowRight':
+                    navigateChapter(1);
+                    break;
+                case 'ArrowLeft':
+                    navigateChapter(-1);
+                    break;
             }
         });
     }
@@ -546,6 +847,7 @@
         renderToc();
         applySettings();
         wireEvents();
+        restorePosition();
         onScroll();
 
         // Open chapter from URL hash
@@ -559,8 +861,8 @@
         // Pre-warm TTS voices
         if (window.EBOOK_TTS) EBOOK_TTS.init();
 
-        console.log('%c📖 স্বশিক্ষা ও স্বনির্ভরতার কৃষি — ই-বুক পাঠক', 'color:#145A32;font-weight:bold;font-size:14px');
-        console.log('Shortcuts: M=সূচিপত্র · S=সেটিংস · T=শুনুন · Esc=বন্ধ');
+        console.log('%c📖 নার্সারি আইন, ২০০৮ — ই-বুক পাঠক', 'color:#145A32;font-weight:bold;font-size:14px');
+        console.log('Shortcuts: M=সূচিপত্র · S=সেটিংস · T=শুনুন · Ctrl+K=খুঁজুন · ←→=অধ্যায় · Esc=বন্ধ');
     }
 
     if (document.readyState === 'loading') {
