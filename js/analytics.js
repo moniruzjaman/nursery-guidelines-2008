@@ -1,8 +1,15 @@
 /* ============================================================
-   Analytics — Google Analytics 4 event tracking
-   Measurement ID comes from js/config.js (window.SITE_CONFIG).
-   If GA_MEASUREMENT_ID is empty, analytics stays disabled and
-   all event calls become safe no-ops (console-debug only when
+   Analytics — GA4 event tracking via Google Tag Manager or gtag.js
+   ID comes from js/config.js (window.SITE_CONFIG.ANALYTICS_ID):
+     • 'GTM-XXXXXXX'  → Google Tag Manager container (gtm.js loader).
+       Events are routed two ways:
+         1. gtag('event', …) — forwarded to the linked GA4 property by
+            the container's Google tag.
+         2. dataLayer.push({event: 'ebook_*', …}) — custom events on
+            which manual GTM triggers can be built.
+     • 'G-XXXXXXXXXX' → direct GA4 measurement ID (gtag.js loader).
+   If the ID is empty, analytics stays disabled and all event calls
+   become safe no-ops (console-debug only when
    window.EBOOK_DEBUG_ANALYTICS is true).
    Tracks: page_view, chapter_read, reading_progress,
            tts_play, tts_pause, tts_complete,
@@ -15,9 +22,32 @@
    ============================================================ */
 
 (function () {
-    const GA_ID = (window.SITE_CONFIG && window.SITE_CONFIG.GA_MEASUREMENT_ID) || '';
+    const RAW_ID = ((window.SITE_CONFIG && (window.SITE_CONFIG.ANALYTICS_ID ||
+                    window.SITE_CONFIG.GA_MEASUREMENT_ID)) || '').trim();
+    const IS_GTM = /^GTM-/i.test(RAW_ID);
+    const GA_ID = RAW_ID;
 
-    // ── Load GA4 script ────────────────────────────────────────
+    // ── Loader: Google Tag Manager container ──────────────────
+    function loadGTM(id) {
+        // Mirrors the official GTM install snippet:
+        //   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-XXXX"></script>
+        //   window.dataLayer = window.dataLayer || [];
+        //   function gtag(){dataLayer.push(arguments);} gtag('js', new Date());
+        window.dataLayer = window.dataLayer || [];
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtm.js?id=' + id;
+        document.head.appendChild(s);
+        window.gtag = window.gtag || function () {
+            window.dataLayer.push(arguments);
+        };
+        window.gtag('js', new Date());
+        // NOTE: no gtag('config') in GTM mode — page_view is sent
+        // automatically by the container's GA4 Google tag.
+        console.log('%c📊 GTM analytics loaded', 'color:#1E8449;font-weight:bold', id);
+    }
+
+    // ── Loader: direct GA4 (gtag.js) ──────────────────────────
     function loadGA() {
         // Standard gtag.js loader
         const s = document.createElement('script');
@@ -46,6 +76,7 @@
     // ── Event tracking helpers ─────────────────────────────────
     const EBOOK_ANALYTICS = {
         GA_ID: GA_ID,
+        mode: IS_GTM ? 'gtm' : 'ga4',
         loaded: false,
         enabled: false,
         lastProgress: {},  // track last reported progress per chapter
@@ -54,10 +85,14 @@
             if (this.loaded) return;
             this.loaded = true;
             if (!GA_ID) {
-                console.log('%c📊 Analytics disabled — set GA_MEASUREMENT_ID in js/config.js', 'color:#7f8c8d');
+                console.log('%c📊 Analytics disabled — set ANALYTICS_ID in js/config.js', 'color:#7f8c8d');
                 return;
             }
-            loadGA();
+            if (IS_GTM) {
+                loadGTM(GA_ID);
+            } else {
+                loadGA();
+            }
             this.enabled = true;
         },
 
@@ -80,7 +115,14 @@
                 if (typeof v === 'object') v = JSON.stringify(v);
                 clean[k] = v;
             }
+            // Route 1: gtag-style event — GTM's Google tag forwards it
+            // to the linked GA4 property (gtag.js mode: direct to GA4).
             window.gtag('event', name, clean);
+            // Route 2 (GTM mode): dataLayer custom event 'ebook_*' so
+            // manual GTM triggers can be built for any reader event.
+            if (IS_GTM) {
+                window.dataLayer.push(Object.assign({ event: 'ebook_' + name }, clean));
+            }
         },
 
         // ── Specific event helpers ────────────────────────────
